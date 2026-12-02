@@ -613,8 +613,8 @@
                 <input type="text" id="hotelName" placeholder="例如: 滨江全景套房 或 国际精品度假酒店" required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
-                <label for="roomType">房型名称 / 房型编号</label>
-                <input type="text" id="roomType" placeholder="例如: 豪华江景大床房 / BK-ROOM-01">
+                <label for="roomType">房型名称 / 房型编号 <span style="font-weight:400; color:var(--text-muted); font-size:12px;">(选填，不填则默认预订最便宜房型)</span></label>
+                <input type="text" id="roomType" placeholder="选填，如: 标准大床房（不填直接定最便宜房型）">
               </div>
             </div>
 
@@ -640,14 +640,14 @@
             <div class="form-group">
               <label>是否需要由我方代付房费？ <span class="required">*</span></label>
               <div class="toggle-cards">
-                <div class="toggle-card selected" id="togglePayYes" onclick="selectPayMode('YES')">
+                <div class="toggle-card" id="togglePayYes" onclick="selectPayMode('YES')">
                   <div class="icon">💳</div>
                   <div>
                     <div class="title">是 · 我方代付房费 (预付单)</div>
                     <div class="desc">客户支付：折合人民币房费 + 调度手续费。我方海外纯净账号绑卡支付外币房费。</div>
                   </div>
                 </div>
-                <div class="toggle-card" id="togglePayNo" onclick="selectPayMode('NO')">
+                <div class="toggle-card selected" id="togglePayNo" onclick="selectPayMode('NO')">
                   <div class="icon">🏨</div>
                   <div>
                     <div class="title">否 · 客户到店自付 (到付/担保)</div>
@@ -655,12 +655,12 @@
                   </div>
                 </div>
               </div>
-              <input type="hidden" id="payRoomFee" value="YES">
+              <input type="hidden" id="payRoomFee" value="NO">
             </div>
 
             <!-- Room Fee Budget, Currency & Service Fee -->
             <div class="form-row">
-              <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-group" id="budgetCurrencyGroup" style="margin-bottom: 0; display: none;">
                 <label for="budget">平台标价房费与币种 <span class="required">*</span></label>
                 <div style="display: flex; gap: 8px;">
                   <select id="currency" style="width: 120px;" onchange="recalculate()">
@@ -672,11 +672,11 @@
                     <option value="AUD">AUD (A$)</option>
                     <option value="CNY">CNY (¥)</option>
                   </select>
-                  <input type="number" step="0.01" id="budget" placeholder="例如: 20.00" value="20" required oninput="recalculate()">
+                  <input type="number" step="0.01" id="budget" placeholder="例如: 20.00" value="20" oninput="recalculate()">
                 </div>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
-                <label for="serviceFee">平台调度手续费 (CNY) <span class="required">*</span></label>
+                <label for="serviceFee">平台调度手续费 (CNY) <span style="font-weight:400; color:var(--text-muted); font-size:12px;">(不可改或按标准收取)</span> <span class="required">*</span></label>
                 <input type="number" step="0.01" id="serviceFee" value="30.00" required oninput="recalculate()">
               </div>
             </div>
@@ -732,11 +732,11 @@
                 <span id="calcModeTag" style="font-size: 12px; background: #34d399; color: #064e3b; padding: 2px 8px; border-radius: 4px;">代付房费 (预付单)</span>
               </div>
               
-              <div class="calc-row">
+              <div class="calc-row" id="calcForeignRow">
                 <span>外币房费金额:</span>
                 <strong id="calcForeignAmount">20.00 USD</strong>
               </div>
-              <div class="calc-row muted">
+              <div class="calc-row muted" id="calcRateRow">
                 <span>折算汇率 (中行现钞卖出价 + 0.05 缓冲溢价):</span>
                 <span id="calcRateText">1 USD = 7.3300 CNY (基准 7.2800 + 0.05)</span>
               </div>
@@ -941,6 +941,10 @@
       document.getElementById("togglePayYes").classList.toggle("selected", mode === "YES");
       document.getElementById("togglePayNo").classList.toggle("selected", mode === "NO");
       document.getElementById("payRoomFee").value = mode;
+      const budgetGroup = document.getElementById("budgetCurrencyGroup");
+      const budgetInput = document.getElementById("budget");
+      if (budgetGroup) budgetGroup.style.display = (mode === "YES") ? "block" : "none";
+      if (budgetInput) budgetInput.required = (mode === "YES");
       recalculate();
     }
 
@@ -964,7 +968,12 @@
         cardFee = VIRTUAL_CARD_FEE;
       }
 
+      const foreignRow = document.getElementById("calcForeignRow");
+      const rateRow = document.getElementById("calcRateRow");
+
       if (payMode === "YES") {
+        if (foreignRow) foreignRow.style.display = "flex";
+        if (rateRow) rateRow.style.display = "flex";
         document.getElementById("calcModeTag").innerText = "代付房费 (预付单)";
         document.getElementById("calcModeTag").style.background = "#34d399";
         document.getElementById("calcCardFeeRow").style.display = (currency === "CNY") ? "none" : "flex";
@@ -983,11 +992,11 @@
         document.getElementById("calcServiceFee").innerText = `¥${serviceFee.toFixed(2)}`;
         document.getElementById("calcTotalAmount").innerText = `¥${totalPayable.toFixed(2)}`;
       } else {
+        if (foreignRow) foreignRow.style.display = "none";
+        if (rateRow) rateRow.style.display = "none";
         document.getElementById("calcModeTag").innerText = "客户到店自付 (免代付房费)";
         document.getElementById("calcModeTag").style.background = "#94a3b8";
         document.getElementById("calcCardFeeRow").style.display = "none";
-        document.getElementById("calcRateText").innerText = "到店自付单，房费由客人在入住前台自行缴纳";
-        document.getElementById("calcForeignAmount").innerText = `${foreignAmount.toFixed(2)} ${currency} (前台自付)`;
         document.getElementById("calcRoomFeeCNY").innerText = "¥0.00 (客户前台自理)";
         document.getElementById("calcServiceFee").innerText = `¥${serviceFee.toFixed(2)}`;
         document.getElementById("calcTotalAmount").innerText = `¥${serviceFee.toFixed(2)}`;
@@ -998,13 +1007,14 @@
       e.preventDefault();
       const platform = document.getElementById("selectedPlatform").value;
       const hotelName = document.getElementById("hotelName").value.trim();
-      const roomType = document.getElementById("roomType").value.trim();
+      const rawRoomType = document.getElementById("roomType").value.trim();
+      const roomType = rawRoomType || "默认最便宜房型";
       const listingUrl = document.getElementById("listingUrl").value.trim();
       const checkIn = document.getElementById("checkIn").value;
       const checkOut = document.getElementById("checkOut").value;
       const payRoomFee = document.getElementById("payRoomFee").value;
-      const currency = document.getElementById("currency").value;
-      const foreignAmount = parseFloat(document.getElementById("budget").value) || 0;
+      const currency = (payRoomFee === "YES") ? document.getElementById("currency").value : "到店自付";
+      const foreignAmount = (payRoomFee === "YES") ? (parseFloat(document.getElementById("budget").value) || 0) : 0;
       const serviceFee = parseFloat(document.getElementById("serviceFee").value) || 0;
       const rooms = document.getElementById("rooms").value.trim();
       const guestName = document.getElementById("guestName").value.trim();
@@ -1014,8 +1024,8 @@
       const notes = document.getElementById("notes").value.trim();
 
       const bocRate = BOC_RATES[currency] || 1.0;
-      const effectiveRate = (currency === "CNY") ? 1.0 : (currency === "JPY" ? (bocRate * 100 + BUFFER_RATE)/100 : bocRate + BUFFER_RATE);
-      const cardFee = (currency === "CNY") ? 0 : VIRTUAL_CARD_FEE;
+      const effectiveRate = (payRoomFee === "YES") ? ((currency === "CNY") ? 1.0 : (currency === "JPY" ? (bocRate * 100 + BUFFER_RATE)/100 : bocRate + BUFFER_RATE)) : 0;
+      const cardFee = (payRoomFee === "YES" && currency !== "CNY") ? VIRTUAL_CARD_FEE : 0;
       let roomFeeCNY = 0;
       let totalPayable = 0;
 
@@ -1092,12 +1102,21 @@
           ? `<div style="font-size: 12px;">房费: ¥${t.roomFeeCNY} <span style="color:var(--text-muted);">(${t.foreignAmount} ${t.currency})</span></div><div style="font-size: 11.5px; color:var(--text-muted);">手续费: ¥${t.serviceFee} (含卡费¥${t.cardFee||8})</div>`
           : `<div style="font-size: 12px;">手续费: ¥${t.serviceFee}</div><div style="font-size: 11.5px; color:var(--text-muted);">房费前台自付</div>`;
 
+        const hasAssignedBuyer = Boolean(
+          (t.assignedAccount && t.assignedAccount.toString().trim()) ||
+          t.status === "派单中" ||
+          t.status === "已完成预订"
+        );
+        const deleteBtn = hasAssignedBuyer
+          ? `<button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px; color: #94a3b8; cursor: not-allowed; opacity: 0.7;" disabled title="该订单已指派买家，禁止删除">🔒 已派单</button>`
+          : `<button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px; color: #dc2626; border-color: #fecaca; background: #fef2f2;" onclick="deleteTask('${t.id}')" title="未指派买家，可删除">🗑️ 删除</button>`;
+
         return `
           <tr>
             <td style="white-space: nowrap; font-size: 12.5px; color: var(--text-muted);">${t.createTime}</td>
             <td><strong>${t.platform}</strong></td>
             <td><span class="badge badge-primary" style="font-weight:700;">${t.hotelName}</span></td>
-            <td>${t.roomType || '标配房型'}</td>
+            <td>${t.roomType || '默认最便宜房型'}</td>
             <td style="white-space: nowrap; font-size: 12.5px;">${t.dates}</td>
             <td>${modeBadge}</td>
             <td>${feeDetail}</td>
@@ -1107,10 +1126,32 @@
             <td style="white-space: nowrap; display: flex; gap: 6px; align-items: center;">
               ${actionBtn}
               <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyTask('${t.id}')">复制</button>
+              ${deleteBtn}
             </td>
           </tr>
         `;
       }).join("");
+    }
+
+    function deleteTask(id) {
+      const tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const target = tasks.find(x => x.id === id);
+      if (!target) return;
+      const hasAssignedBuyer = Boolean(
+        (target.assignedAccount && target.assignedAccount.toString().trim()) ||
+        target.status === "派单中" ||
+        target.status === "已完成预订"
+      );
+      if (hasAssignedBuyer) {
+        showToast("⚠️ 该订单已指派买家，禁止删除！");
+        return;
+      }
+      if (confirm(`确定要删除未指派买家的工单 ${target.id}（${target.hotelName}）吗？`)) {
+        const next = tasks.filter(x => x.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        renderHistory();
+        showToast(`已删除工单 ${target.id}`);
+      }
     }
 
     function openCashier(id) {
@@ -1217,7 +1258,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      recalculate();
+      selectPayMode("NO");
       renderHistory();
     });
   </script>
