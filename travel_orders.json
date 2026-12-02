@@ -1,1 +1,26 @@
-﻿[]
+[
+  {
+    "id": "TRV-586049",
+    "createTime": "2026/12/2 11:36:26",
+    "platform": "BOOKING",
+    "hotelName": "Verify Sync Hotel",
+    "roomType": "默认最便宜房型",
+    "listingUrl": "https://www.booking.com/hotel/fr/test.html",
+    "dates": "2026-12-10 至 2026-12-12",
+    "payRoomFee": "NO",
+    "currency": "到店自付",
+    "foreignAmount": 0,
+    "effectiveRate": 0,
+    "cardFee": 0,
+    "roomFeeCNY": 0,
+    "serviceFee": 30,
+    "totalPayable": 30,
+    "rooms": "1 间房 / 2 位成人",
+    "guestName": "TEST USER",
+    "guestContact": "",
+    "executionWindow": "通常2-3日内下单 (全面取消急单)",
+    "submitter": "酒旅运营组",
+    "notes": "",
+    "status": "待客户支付"
+  }
+]
