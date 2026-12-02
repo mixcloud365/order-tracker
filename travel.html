@@ -1197,12 +1197,67 @@
             <td>${statusBadge}</td>
             <td style="white-space: nowrap; display: flex; gap: 6px; align-items: center;">
               ${actionBtn}
+              <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px; color: #059669; border-color: #a7f3d0; background: #ecfdf5;" onclick="cloneToForm('${t.id}')" title="将该订单内容填入上方表单，修改后重新提报">📝 填入表单</button>
               <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyTask('${t.id}')">复制</button>
               ${deleteBtn}
             </td>
           </tr>
         `;
       }).join("");
+    }
+
+    function cloneToForm(id) {
+      const tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+
+      // Match platform card
+      const pRaw = (t.platform || "BOOKING").toUpperCase();
+      let plat = "BOOKING";
+      if (pRaw.includes("TRIP")) plat = "TRIP";
+      else if (pRaw.includes("AGODA")) plat = "AGODA";
+      else if (pRaw.includes("EXPEDIA")) plat = "EXPEDIA";
+
+      document.querySelectorAll(".platform-card").forEach(c => {
+        const oc = c.getAttribute("onclick") || "";
+        if (oc.includes(`'${plat}'`)) {
+          selectPlatform(plat, c);
+        }
+      });
+
+      document.getElementById("hotelName").value = t.hotelName || "";
+      document.getElementById("roomType").value = (t.roomType && t.roomType !== "默认最便宜房型") ? t.roomType : "";
+      document.getElementById("listingUrl").value = t.listingUrl || "";
+
+      if (t.dates && t.dates.includes("至")) {
+        const parts = t.dates.split("至").map(s => s.trim());
+        if (parts[0]) document.getElementById("checkIn").value = parts[0];
+        if (parts[1]) document.getElementById("checkOut").value = parts[1];
+      }
+
+      const mode = (t.payRoomFee === "YES") ? "YES" : "NO";
+      selectPayMode(mode);
+      if (mode === "YES") {
+        if (t.currency && document.querySelector(`#currency option[value="${t.currency}"]`)) {
+          document.getElementById("currency").value = t.currency;
+        }
+        document.getElementById("budget").value = t.foreignAmount || 0;
+      }
+      if (t.serviceFee !== undefined && t.serviceFee !== null) {
+        document.getElementById("serviceFee").value = t.serviceFee;
+      }
+
+      document.getElementById("rooms").value = t.rooms || "1 间房 / 2 位成人";
+      document.getElementById("guestName").value = t.guestName || "";
+      document.getElementById("guestContact").value = t.guestContact || "";
+      document.getElementById("submitter").value = t.submitter || "酒旅运营组";
+      document.getElementById("notes").value = t.notes || "";
+
+      recalculate();
+
+      const formEl = document.getElementById("travelForm");
+      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast(`已将工单 ${t.id} 内容填入上方表单，修改后可直接提交！`);
     }
 
     function deleteTask(id) {
