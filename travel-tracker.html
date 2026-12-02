@@ -835,6 +835,7 @@
 
   <script>
     const STORAGE_KEY = "cloud_travel_tasks";
+    const API_BASE = "http://127.0.0.1:8001/api/v2/travel-orders";
 
     let currentFilterStatus = "ALL";
     let activeModalTaskId = null;
@@ -842,6 +843,49 @@
     // Demo data cleared for real production testing
     const DEMO_TASK_IDS = ["TRV-912048", "TRV-912053", "TRV-912061", "TRV-912068"];
     const DEMO_TASKS = [];
+
+    async function syncTrackerWithBackend() {
+      const localTasks = getTasks();
+      try {
+        const res = await fetch(`${API_BASE}/sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tasks: localTasks })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.orders));
+            renderDashboard();
+            return true;
+          }
+        }
+      } catch (e) {
+        try {
+          const r2 = await fetch(`./travel_orders.json?t=${Date.now()}`);
+          if (r2.ok) {
+            const remote = await r2.json();
+            if (Array.isArray(remote)) {
+              const merged = [...remote, ...localTasks.filter(l => !remote.some(r => r.id === l.id))];
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+              renderDashboard();
+            }
+          }
+        } catch (e2) {}
+      }
+      return false;
+    }
+
+    async function pushTaskUpdateToBackend(task) {
+      if (!task) return;
+      try {
+        await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(task)
+        });
+      } catch (e) {}
+    }
 
     function getTasks() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -1066,6 +1110,7 @@
       if (notes) t.notes = (t.notes ? t.notes + " | " : "") + `[调度备注: ${notes}]`;
 
       saveTasks(tasks);
+      pushTaskUpdateToBackend(t);
       closeModal("assignModal");
       showToast(`已成功指派账号 ${acc} (${proxy})，工单已进入【派单锁房中】！`);
     }
@@ -1099,6 +1144,7 @@
       if (fNotes) t.notes = (t.notes ? t.notes + " | " : "") + `[履约回执: ${fNotes}]`;
 
       saveTasks(tasks);
+      pushTaskUpdateToBackend(t);
       closeModal("fulfillModal");
       showToast(`🎉 工单 ${t.id} 已完成出单核销！预订号: ${ref}`);
     }
@@ -1112,6 +1158,7 @@
         t.status = "待下单";
         t.paidAt = new Date().toLocaleString();
         saveTasks(tasks);
+        pushTaskUpdateToBackend(t);
         showToast(`工单 ${t.id} 收款核销成功！已转入【待下单】队列`);
       }
     }
@@ -1155,8 +1202,10 @@
     }
 
     function refreshData() {
-      renderDashboard();
-      showToast("数据已刷新至最新状态！");
+      syncTrackerWithBackend().then(() => {
+        renderDashboard();
+        showToast("数据已刷新至最新状态！");
+      });
     }
 
     function showToast(msg) {
@@ -1168,6 +1217,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       renderDashboard();
+      syncTrackerWithBackend();
     });
   </script>
 </body>

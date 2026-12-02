@@ -1003,6 +1003,77 @@
       }
     }
 
+    const API_BASE = "http://127.0.0.1:8001/api/v2/travel-orders";
+    const DEMO_TASK_IDS = ["TRV-912048", "TRV-912053", "TRV-912061", "TRV-912068"];
+
+    async function syncWithBackend() {
+      let localTasks = [];
+      try {
+        localTasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
+          .filter(t => !DEMO_TASK_IDS.includes(t.id));
+      } catch (e) { localTasks = []; }
+
+      try {
+        const res = await fetch(`${API_BASE}/sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tasks: localTasks })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.orders));
+            renderHistory();
+            return true;
+          }
+        }
+      } catch (e) {
+        // Fallback: try reading static travel_orders.json from GitHub Pages
+        try {
+          const r2 = await fetch(`./travel_orders.json?t=${Date.now()}`);
+          if (r2.ok) {
+            const remote = await r2.json();
+            if (Array.isArray(remote)) {
+              const merged = [...remote, ...localTasks.filter(l => !remote.some(r => r.id === l.id))];
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+              renderHistory();
+            }
+          }
+        } catch (e2) {}
+      }
+      return false;
+    }
+
+    async function pushOrderToBackend(task) {
+      try {
+        await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(task)
+        });
+      } catch (e) {}
+    }
+
+    async function patchOrderInBackend(id, updates) {
+      try {
+        await fetch(`${API_BASE}/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates)
+        });
+      } catch (e) {}
+    }
+
+    async function deleteOrderInBackend(id) {
+      try {
+        const res = await fetch(`${API_BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (res.status === 403) {
+          return { blocked: true };
+        }
+      } catch (e) {}
+      return { blocked: false };
+    }
+
     function handleTravelSubmit(e) {
       e.preventDefault();
       const platform = document.getElementById("selectedPlatform").value;
@@ -1065,8 +1136,9 @@
       const tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       tasks.unshift(newTask);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      pushOrderToBackend(newTask);
 
-      showToast(`工单 ${newTask.id} 生成成功！请点击【线上收款】完成资金核销`);
+      showToast(`工单 ${newTask.id} 生成成功！已同步至调度系统，请点击【线上收款】完成核销`);
       renderHistory();
 
       // Open cashier automatically for instant payment flow
@@ -1147,10 +1219,17 @@
         return;
       }
       if (confirm(`确定要删除未指派买家的工单 ${target.id}（${target.hotelName}）吗？`)) {
-        const next = tasks.filter(x => x.id !== id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        renderHistory();
-        showToast(`已删除工单 ${target.id}`);
+        deleteOrderInBackend(target.id).then(res => {
+          if (res && res.blocked) {
+            showToast("⚠️ 调度中心已指派买家，禁止删除！");
+            syncWithBackend();
+            return;
+          }
+          const next = tasks.filter(x => x.id !== id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          renderHistory();
+          showToast(`已删除工单 ${target.id}`);
+        });
       }
     }
 
@@ -1188,6 +1267,7 @@
       t.status = "待下单";
       t.paidAt = new Date().toLocaleString();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      patchOrderInBackend(t.id, { status: t.status, paidAt: t.paidAt });
 
       closeCashier();
       showToast(`🎉 收款确认到账！工单 ${t.id} 已转入【待下单】调度队列`);
@@ -1260,6 +1340,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       selectPayMode("NO");
       renderHistory();
+      syncWithBackend();
     });
   </script>
 </body>
