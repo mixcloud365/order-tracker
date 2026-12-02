@@ -21,9 +21,6 @@
     "executionWindow": "通常2-3日内下单 (不接急单)",
     "submitter": "酒旅运营组",
     "notes": "无",
-    "status": "派单中",
-    "assignedAccount": "fr_migrated_32",
-    "assignedAt": "2026/12/02 11:56:24",
-    "assignedProxy": "92.118.161.8:5350"
+    "status": "待下单"
   }
 ]
