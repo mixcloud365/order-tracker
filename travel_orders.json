@@ -20,7 +20,7 @@
     "guestContact": "",
     "executionWindow": "通常2-3日内下单 (不接急单)",
     "submitter": "酒旅运营组",
-    "notes": "无",
+    "notes": "已选最便宜房型(€28.09)，提交时触发Booking卡校验拦截：We had a problem validating your card",
     "status": "派单中",
     "assignedAccount": "fr_migrated_32",
     "assignedAt": "2026/12/02 12:21:55",
