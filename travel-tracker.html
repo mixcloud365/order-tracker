@@ -839,129 +839,28 @@
     let currentFilterStatus = "ALL";
     let activeModalTaskId = null;
 
-    // Default Demo Data for Immediate Rich Out-of-the-Box Presentation
-    const DEMO_TASKS = [
-      {
-        id: "TRV-912048",
-        createTime: "2026/11/19 14:20:10",
-        platform: "Booking.com",
-        hotelName: "巴黎埃菲尔全景设计套房酒店",
-        roomType: "豪华塞纳河景大床房 (含双早)",
-        listingUrl: "https://www.booking.com/hotel/fr/eiffel-panoramic.html",
-        dates: "2026-11-25 至 2026-11-27",
-        payRoomFee: "YES",
-        currency: "EUR",
-        foreignAmount: 185.00,
-        effectiveRate: 7.7300,
-        cardFee: 8.00,
-        roomFeeCNY: 1438.05,
-        serviceFee: 50.00,
-        totalPayable: 1488.05,
-        rooms: "1 间房 / 2 位成人",
-        guestName: "LI WEI (李伟)",
-        guestContact: "13901234567",
-        executionWindow: "通常2-3日内下单 (不接急单)",
-        submitter: "欧洲精品酒旅组",
-        notes: "客人蜜月出行，要求安排高楼层安静房间，已预收全款",
-        status: "已完成预订",
-        assignedAccount: "fr_migrated_07",
-        assignedProxy: "82.22.86.158:7366",
-        bookingRef: "BK-798124018",
-        paidAt: "2026/11/19 14:25:30",
-        fulfilledAt: "2026/11/19 16:40:12"
-      },
-      {
-        id: "TRV-912053",
-        createTime: "2026/11/19 18:05:42",
-        platform: "Agoda",
-        hotelName: "东京新宿格兰贝尔精品酒店",
-        roomType: "高级行政单间 (含无线网络)",
-        listingUrl: "https://www.agoda.com/hotel/tokyo-shinjuku-granbell.html",
-        dates: "2026-12-01 至 2026-12-03",
-        payRoomFee: "YES",
-        currency: "USD",
-        foreignAmount: 110.00,
-        effectiveRate: 7.3300,
-        cardFee: 8.00,
-        roomFeeCNY: 814.30,
-        serviceFee: 40.00,
-        totalPayable: 854.30,
-        rooms: "1 间房 / 1 位成人",
-        guestName: "ZHOU MING (周明)",
-        guestContact: "13811223344",
-        executionWindow: "通常2-3日内下单 (不接急单)",
-        submitter: "日韩东南亚组",
-        notes: "客人需要无烟楼层，已线上聚合支付完成",
-        status: "待下单",
-        assignedAccount: "us_buyer_02",
-        assignedProxy: "9.142.39.245:7415",
-        bookingRef: "",
-        paidAt: "2026/11/19 18:12:00"
-      },
-      {
-        id: "TRV-912061",
-        createTime: "2026/11/19 20:30:15",
-        platform: "Trip.com",
-        hotelName: "曼谷沙吞悦榕庄豪华阁楼",
-        roomType: "一卧室城市景观套房",
-        listingUrl: "https://www.trip.com/hotels/bangkok-banyan-tree.html",
-        dates: "2026-12-10 至 2026-12-12",
-        payRoomFee: "NO",
-        currency: "USD",
-        foreignAmount: 220.00,
-        effectiveRate: 7.3300,
-        cardFee: 0.00,
-        roomFeeCNY: 0.00,
-        serviceFee: 35.00,
-        totalPayable: 35.00,
-        rooms: "1 间房 / 2 位成人",
-        guestName: "CHEN XIAOLIN (陈晓琳)",
-        guestContact: "13799887766",
-        executionWindow: "通常2-3日内下单 (不接急单)",
-        submitter: "度假定制二组",
-        notes: "到店前台自付房费单，我方仅收取 ¥35 手续费保房，待客户付款",
-        status: "待客户支付",
-        assignedAccount: "",
-        assignedProxy: "",
-        bookingRef: ""
-      },
-      {
-        id: "TRV-912068",
-        createTime: "2026/11/19 22:15:30",
-        platform: "Expedia",
-        hotelName: "纽约时代广场希尔顿逸林酒店",
-        roomType: "标准大床房 King Bed",
-        listingUrl: "https://www.expedia.com/hotel/ny-times-square-doubletree.html",
-        dates: "2026-12-15 至 2026-12-18",
-        payRoomFee: "YES",
-        currency: "USD",
-        foreignAmount: 380.00,
-        effectiveRate: 7.3300,
-        cardFee: 8.00,
-        roomFeeCNY: 2793.40,
-        serviceFee: 60.00,
-        totalPayable: 2853.40,
-        rooms: "1 间房 / 2 位成人",
-        guestName: "SUN HAO (孙浩)",
-        guestContact: "13566778899",
-        executionWindow: "通常2-3日内下单 (不接急单)",
-        submitter: "北美商务差旅组",
-        notes: "已指派美国独立住宅代理执行，目前正在分配独立虚拟卡",
-        status: "派单中",
-        assignedAccount: "us_buyer_05",
-        assignedProxy: "9.142.39.154:7324",
-        bookingRef: "",
-        paidAt: "2026/11/19 22:20:05"
-      }
-    ];
+    // Demo data cleared for real production testing
+    const DEMO_TASK_IDS = ["TRV-912048", "TRV-912053", "TRV-912061", "TRV-912068"];
+    const DEMO_TASKS = [];
 
     function getTasks() {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw || JSON.parse(raw).length === 0) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEMO_TASKS));
-        return DEMO_TASKS;
+      if (!raw) {
+        return [];
       }
-      return JSON.parse(raw);
+      let tasks = [];
+      try {
+        tasks = JSON.parse(raw) || [];
+      } catch (e) {
+        return [];
+      }
+      // One-time cleanup of legacy hardcoded demo records from browser localStorage
+      if (!localStorage.getItem("cloud_travel_demo_cleared_v1")) {
+        tasks = tasks.filter(t => !DEMO_TASK_IDS.includes(t.id));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        localStorage.setItem("cloud_travel_demo_cleared_v1", "1");
+      }
+      return tasks;
     }
 
     function saveTasks(tasks) {
@@ -970,10 +869,7 @@
     }
 
     function seedDemoIfEmpty() {
-      const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      const merged = [...DEMO_TASKS, ...current.filter(c => !DEMO_TASKS.some(d => d.id === c.id))];
-      saveTasks(merged);
-      showToast("已成功加载全盘演示数据！");
+      showToast("演示测试数据已清空，当前处于真实测试模式！");
     }
 
     function filterByStatus(status, el) {
