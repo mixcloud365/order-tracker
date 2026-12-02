@@ -22,7 +22,8 @@
     "submitter": "酒旅运营组",
     "notes": "无",
     "status": "派单中",
-    "assignedAccount": "fr_migrated_27",
-    "assignedAt": "2026/12/02 12:21:55"
+    "assignedAccount": "fr_migrated_32",
+    "assignedAt": "2026/12/02 12:21:55",
+    "assignedProxy": "dynamic-fr:61761"
   }
 ]
