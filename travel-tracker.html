@@ -105,6 +105,12 @@ th{background:#f8fafc;color:var(--muted);font-weight:700;font-size:12px;text-tra
 tbody tr:hover{background:#f8fafc}
 tr:last-child td{border-bottom:none}
 .empty{text-align:center;padding:40px 16px;color:var(--muted);font-size:14px}
+.sec{border-radius:16px;padding:18px;margin-bottom:18px;border:1px solid var(--border)}
+.sec-title{font-size:14px;font-weight:800;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px;letter-spacing:.01em}
+.sec-kpi{background:#eff6ff;border-color:#bfdbfe}
+.sec-filter{background:#eef2ff;border-color:#c7d2fe}
+.sec-list{background:#ffffff;border-color:#cbd5e1}
+.sec-files{background:#ecfdf5;border-color:#a7f3d0}
 @media(max-width:640px){
   .kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px}
   .kpi{padding:14px}
@@ -130,7 +136,7 @@ tr:last-child td{border-bottom:none}
   <div id="view" style="display:none"></div>
 </div>
 <script>
-const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"QnowAWju+ybl3xlrZYLGOA==","iv":"BMsliTKPOGQucRYP","ct":"gHqP/GERCV6OeIM68nXktNSQnsJqJYQfnbC0GwttQMUjpg1fPZqsMaaz/TNo/jlY3Nx8iYrdl/G6knXIKIWg6fS8HVkDbOKD8lp6Mbbl/qrTYl0gluRiDaeME8lgGLRkcy1ms3A8BLwHNrr3WILJbYo31c97GWxAQT0="};
+const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"SQfsOUUdtzl+rPI5caVXmw==","iv":"ZkGv1HrX1R0Z8Sf1","ct":"g4jD7YIiitUf7c+h1NHgKWRQQYwC5K0+A4znu4Nsh07dVMgay8CyZRpKLtCZgqjC31A0InAwAv58DbI2SHEFnXXvaqlqBqNlPtDeqhbzRYQMFh3eW/+NN3BAbbtfazE2evE9GWTPnsxsBK9hqAxa45x2g/r6Domtm2o="};
 
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -163,30 +169,36 @@ function renderDashboard(data){
   const orders=Array.isArray(data.orders)?data.orders:[];
   const coolingCnt=orders.filter(o=>Number(o.cooldown_days_left)>0).length;
   document.getElementById('view').innerHTML=`
-    <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">总酒旅订单</div><div class="kpi-val">${esc(orders.length)}</div></div>
-      <div class="kpi"><div class="kpi-label">90 天冷却期酒店数</div><div class="kpi-val">${esc(coolingCnt)}</div></div>
-      <div class="kpi"><div class="kpi-label">基座纳管账号数</div><div class="kpi-val">${esc(data.accounts_count??0)}</div></div>
-      <div class="kpi"><div class="kpi-label">更新时间 (UTC+8)</div><div class="kpi-val" style="font-size:16px;margin-top:8px">${esc(data.generated_at_bjt||'-')}</div></div>
-    </div>
+    <section class="sec sec-kpi">
+      <div class="sec-title">酒旅订单与冷却期概览</div>
+      <div class="kpi-grid" style="margin-bottom:0">
+        <div class="kpi"><div class="kpi-label">总酒旅订单</div><div class="kpi-val">${esc(orders.length)}</div></div>
+        <div class="kpi"><div class="kpi-label">90 天冷却期酒店数</div><div class="kpi-val">${esc(coolingCnt)}</div></div>
+        <div class="kpi"><div class="kpi-label">基座纳管账号数</div><div class="kpi-val">${esc(data.accounts_count??0)}</div></div>
+        <div class="kpi"><div class="kpi-label">更新时间 (UTC+8)</div><div class="kpi-val" style="font-size:16px;margin-top:8px">${esc(data.generated_at_bjt||'-')}</div></div>
+      </div>
+    </section>
     ${data.db_note?`<div class="card" style="color:var(--danger)">数据库提示：${esc(data.db_note)}</div>`:''}
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>ID</th><th>平台</th><th>酒店 / 门店名称</th><th>状态</th><th>下单 / 入住日期</th><th>90 天同店冷却倒计时</th></tr></thead>
-        <tbody>
-          ${orders.length?orders.map(o=>`
-            <tr>
-              <td>#${esc(o.id)}</td>
-              <td><span class="badge b-blue">${esc(o.platform||'-')}</span></td>
-              <td><strong>${esc(o.store_name||'-')}</strong></td>
-              <td>${esc(o.status||'-')}</td>
-              <td style="color:var(--muted)">${esc(o.created_at||'-')}</td>
-              <td>${_cooldownBadge(o.cooldown_days_left)}</td>
-            </tr>
-          `).join(''):'<tr><td colspan="6" class="empty">暂无酒旅订单记录</td></tr>'}
-        </tbody>
-      </table>
-    </div>
+    <section class="sec sec-list">
+      <div class="sec-title">酒旅订单与 90 天同店冷却明细</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>平台</th><th>酒店 / 门店名称</th><th>状态</th><th>下单 / 入住日期</th><th>90 天同店冷却倒计时</th></tr></thead>
+          <tbody>
+            ${orders.length?orders.map(o=>`
+              <tr>
+                <td>#${esc(o.id)}</td>
+                <td><span class="badge b-blue">${esc(o.platform||'-')}</span></td>
+                <td><strong>${esc(o.store_name||'-')}</strong></td>
+                <td>${esc(o.status||'-')}</td>
+                <td style="color:var(--muted)">${esc(o.created_at||'-')}</td>
+                <td>${_cooldownBadge(o.cooldown_days_left)}</td>
+              </tr>
+            `).join(''):'<tr><td colspan="6" class="empty">暂无酒旅订单记录</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </section>
   `;
 }
 
