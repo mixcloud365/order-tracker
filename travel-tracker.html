@@ -16,7 +16,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.45}
 <button onclick="unlock()">解锁</button><div id="err" style="color:#f87171;margin-top:8px"></div></div>
 <div class="card" id="view" style="display:none"><pre id="out"></pre></div>
 <script>
-const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"d5nqB5srAeSqz4AcROehqA==","iv":"7ZDCbz4xrpSLikQO","ct":"gM6IwWUJx+5kfRW97Bc2fc/1hK9ArfJeo+zl8kOXD5/8pJ86ixEDOGU3KKUU4DBv6Xhhc1vbwHoVb0KNFGAKKWCQccZg6dENDvY4wYOrKm093XGQGqtFKYRI54wecYfn8NhSAwV/kr0LlmY/XUwo45m4uSZ2plsnq6s="};
+const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"aVeSJziB4FHZku4BgTTHyg==","iv":"EA1IZFriFmOoJnNH","ct":"672M1mMWWBjNI6cF4kghpGdfaFjvjao8CeBeyFUW2YZS8VTFCanvoPCFeHcnGUNeLo+OeHmo8pm3PuG7PKaHROs2T/q5sks6qwbUUL1y+fYJ8Kt0XAYTGr+kxsk5k4/ph3eqerwatArM9C8cFxEo6ODGJXv9TumHzHk="};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unlock(){
   const e=document.getElementById('err');e.textContent='';
