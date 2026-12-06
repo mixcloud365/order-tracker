@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>酒旅追踪与冷却看板</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;padding:12px}
+nav{background:#1e293b;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:14px}
+nav a{color:#94a3b8;text-decoration:none;margin:0 4px} nav a.active{color:#38bdf8;font-weight:700}
+.card{background:#1e293b;padding:14px;border-radius:10px;margin-bottom:12px}
+input,button{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px}
+button{background:#0284c7;border:none;font-weight:600;cursor:pointer;margin-left:6px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.45}
+</style></head><body>
+<nav><a href="index.html" class="">电商订单</a> | <a href="dispatch.html" class="">每日调度</a> | <a href="travel-tracker.html" class="active">酒旅追踪</a></nav>
+<div class="card" id="authBox"><h3>酒旅追踪与冷却看板</h3>
+<input id="pwd" type="password" placeholder="输入看板密码" onkeydown="if(event.key==='Enter')unlock()">
+<button onclick="unlock()">解锁</button><div id="err" style="color:#f87171;margin-top:8px"></div></div>
+<div class="card" id="view" style="display:none"><pre id="out"></pre></div>
+<script>
+const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"d5nqB5srAeSqz4AcROehqA==","iv":"7ZDCbz4xrpSLikQO","ct":"gM6IwWUJx+5kfRW97Bc2fc/1hK9ArfJeo+zl8kOXD5/8pJ86ixEDOGU3KKUU4DBv6Xhhc1vbwHoVb0KNFGAKKWCQccZg6dENDvY4wYOrKm093XGQGqtFKYRI54wecYfn8NhSAwV/kr0LlmY/XUwo45m4uSZ2plsnq6s="};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(){
+  const e=document.getElementById('err');e.textContent='';
+  if(!window.crypto||!window.crypto.subtle){e.textContent='浏览器限制 file:// 本地双击解密，请通过 http://127.0.0.1 或 https:// 打开';return;}
+  try{
+    const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pwd').value),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(B.salt),iterations:B.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(B.iv)},k,b64(B.ct));
+    document.getElementById('authBox').style.display='none';
+    document.getElementById('view').style.display='block';
+    document.getElementById('out').textContent=JSON.stringify(JSON.parse(new TextDecoder().decode(pt)),null,2);
+  }catch(_){e.textContent='密码错误或数据损坏';}
+}
+</script></body></html>
