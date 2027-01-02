@@ -120,7 +120,7 @@ tr:last-child td{border-bottom:none}
 </style></head><body>
 <nav class="top-nav"><div class="nav-inner">
   <div class="brand"><span class="brand-badge">Y</span>YOJQI Matrix Ops</div>
-  <div class="nav-links"><a href="index.html" class="">电商订单</a><a href="dispatch.html" class="active">每日调度</a><a href="travel-tracker.html" class="">酒旅追踪</a></div>
+  <div class="nav-links"><a href="index.html" class="">电商订单</a><a href="dispatch.html" class="active">每日调度</a><a href="travel-tracker.html" class="">酒旅追踪</a><button id="lockBtn" type="button" class="pill" style="display:none;padding:6px 12px;font-size:12.5px" onclick="lockDash()">&#128274; 锁定</button></div>
 </div></nav>
 <div class="wrap">
   <div class="auth-wrap" id="authBox">
@@ -136,25 +136,65 @@ tr:last-child td{border-bottom:none}
   <div id="view" style="display:none"></div>
 </div>
 <script>
-const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"0HuJJuzhQpt84DGZ3foalg==","iv":"WQA9ZF/Uskrvr8et","ct":"ttSPq3fRTREGq5M7pk0THw1l57sERk0TxodaC8kHhfR8H0RYoiSdO10gelRzxFYxecZUkZdn5Aa//V+ouECxQZw7he0cZK3X9MDX8L1wTds2sc8f7U6GXHsIAr2seVCU5NGyNnSTXC3gyG/Xfr646rptFSqvxFDM3Lg7AtGSgDwP2KOf+kwT+ZNM2MFXvYSEQ2ybtks1AhIHvk2f3ZRHZOaarwoIAFxnRdhUQFLAuz+97N4dDUrOb3E5sZuRWm9OkdwtPmTpma9Fjul18q7rekCPLfhm6HDxApTZG/eGlwiOAezVZWhJTxzxyLBYvugC74mmCcc="};
+const B={"v":1,"alg":"PBKDF2-SHA256-AES-256-GCM","iter":100000,"salt":"+Rue9nIAv8nVQ+7xpOtBGA==","iv":"YRF/21KG/Fiyt6Ze","ct":"6JrP4qFL/rOX7GGPtVZOVL3jGU9Y7gVlyA4JBc35ObfzYcgjbF9FrP4zkWb2kbmLuTcEPZlgFuinMlSH5u2aA0KVhv5by4IyzakRRtJLICNiiEacxhVbOv7sGL/yFFQ5VBMMHd/AU76BYok+72jfrzEcPaTgRjzv+75CvByY9d2Vcuw9iMFrBUs0FjMMq8MK9V5shfTKil/80TCXoyLKFPZewZiRFz8aJxnPNBVUpfhPwEm4vCpbw0CKyGf8c+OhliSG7OYDKPAmjnud1T6jHHGQm3/G1JHo0GNkcB/y0gw6+wfFx0Sd0G0p0dkSJmkEPIXJyxA="};
 
+const _DASH_KEY='yojqi_dash_k';
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-async function unlock(){
-  const e=document.getElementById('err');e.textContent='';
-  if(!window.crypto||!window.crypto.subtle){
-    e.textContent='浏览器限制 file:// 本地双击解密，请通过 http://127.0.0.1 或 https:// 打开';return;
+function copyOrderVal(btn,val){
+  if(!val||val==='-')return;
+  const done=()=>{
+    if(!btn)return;
+    const orig=btn.getAttribute('data-orig')||btn.textContent;
+    btn.setAttribute('data-orig',orig);
+    btn.textContent='已复制';btn.style.background='#16a34a';btn.style.color='#fff';
+    setTimeout(()=>{btn.textContent=orig;btn.style.background='';btn.style.color='';},1200);
+  };
+  if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(val).then(done).catch(()=>{});
+  }else if(typeof document!=='undefined'){
+    const ta=document.createElement('textarea');
+    ta.value=val;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(_){}
+    document.body.removeChild(ta);
   }
+}
+function _copyChip(val){
+  if(!val||val==='-'||val==='等待出库分配单号')return `<span>${esc(val||'-')}</span>`;
+  return `<span style="word-break:break-all"><strong>${esc(val)}</strong></span> <button type="button" onclick="copyOrderVal(this,'${esc(val).replace(/'/g,'&#39;')}')" style="margin-left:4px;padding:1px 7px;font-size:11px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;cursor:pointer">复制</button>`;
+}
+function lockDash(){
+  try{sessionStorage.removeItem(_DASH_KEY);}catch(_){}
+  const v=document.getElementById('view'),a=document.getElementById('authBox'),l=document.getElementById('lockBtn'),p=document.getElementById('pwd');
+  if(v){v.innerHTML='';v.style.display='none';}
+  if(l)l.style.display='none';
+  if(p)p.value='';
+  if(a)a.style.display='block';
+}
+async function unlock(savedPwd){
+  const e=document.getElementById('err');if(e)e.textContent='';
+  if(!window.crypto||!window.crypto.subtle){
+    if(e)e.textContent='浏览器限制 file:// 本地双击解密，请通过 http://127.0.0.1 或 https:// 打开';return;
+  }
+  const fromCache=typeof savedPwd==='string'&&savedPwd.length>0;
   try{
-    const pwd=document.getElementById('pwd').value;
+    const pwd=fromCache?savedPwd:document.getElementById('pwd').value;
     const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);
     const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(B.salt),iterations:B.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(B.iv)},k,b64(B.ct));
     const data=JSON.parse(new TextDecoder().decode(pt));
+    try{sessionStorage.setItem(_DASH_KEY,pwd);}catch(_){}
     document.getElementById('authBox').style.display='none';
     document.getElementById('view').style.display='block';
+    const l=document.getElementById('lockBtn');if(l)l.style.display='inline-flex';
     renderDashboard(data);
-  }catch(_){e.textContent='密码错误或数据损坏';}
+  }catch(_){
+    if(fromCache){try{sessionStorage.removeItem(_DASH_KEY);}catch(_){}}
+    else if(e){e.textContent='密码错误或数据损坏';}
+  }
+}
+if(typeof window!=='undefined'&&typeof sessionStorage!=='undefined'){
+  setTimeout(()=>{try{const s=sessionStorage.getItem('yojqi_dash_k');if(s)unlock(s);}catch(_){}},0);
 }
 
 
